@@ -5,4 +5,5 @@ firebase-config.js
 .firebaserc
 service-account*.json
 firebase-export/
+firestore-backup/
 backups/
