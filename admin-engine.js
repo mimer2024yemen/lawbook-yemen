@@ -564,7 +564,7 @@
     legalConservatism: 'high',
     detailLevel: 'high',
     priorityLaws: ['القانون المدني اليمني','قانون الأحوال الشخصية','قانون العقوبات','قانون العمل'],
-    trustedSources: ['yemenilaw.com','yemen-nic.info','moj.gov.ye','cby.ye'],
+    trustedSources: ['yemen-nic.info','moj.gov.ye','cby.ye'],
     showConfidence: true,
     showSources: true,
     enableKnowledgeExpansion: true

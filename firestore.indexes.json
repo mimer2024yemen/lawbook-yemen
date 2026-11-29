@@ -1,0 +1,29 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "law_articles",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {"fieldPath": "law_slug", "order": "ASCENDING"},
+        {"fieldPath": "article_number", "order": "ASCENDING"}
+      ]
+    },
+    {
+      "collectionGroup": "knowledge_base",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {"fieldPath": "status", "order": "ASCENDING"},
+        {"fieldPath": "submitted_at", "order": "DESCENDING"}
+      ]
+    },
+    {
+      "collectionGroup": "site_analytics",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {"fieldPath": "type", "order": "ASCENDING"},
+        {"fieldPath": "created_at", "order": "DESCENDING"}
+      ]
+    }
+  ],
+  "fieldOverrides": []
+}

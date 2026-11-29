@@ -1,0 +1,79 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function hasProfile() {
+      return signedIn() && exists(/databases/$(database)/documents/admin_users/$(request.auth.uid));
+    }
+
+    function profile() {
+      return get(/databases/$(database)/documents/admin_users/$(request.auth.uid)).data;
+    }
+
+    function activeUser() {
+      return hasProfile() && profile().active == true;
+    }
+
+    function admin() {
+      return activeUser() && profile().role == 'admin';
+    }
+
+    function canReview() {
+      return activeUser() && profile().role in ['admin', 'editor', 'reviewer'];
+    }
+
+    // Public legal content: reads are allowed; all writes remain administrative.
+    match /laws/{id} {
+      allow read: if true;
+      allow write: if admin();
+    }
+    match /law_articles/{id} {
+      allow read: if true;
+      allow write: if admin() || canReview();
+    }
+    match /contracts/{id} {
+      allow read: if true;
+      allow write: if admin() || canReview();
+    }
+    match /posts/{id} {
+      allow read: if true;
+      allow write: if admin() || canReview();
+    }
+
+    // Private administration collections.
+    match /admin_users/{uid} {
+      allow read: if admin() || (activeUser() && request.auth.uid == uid);
+      allow create, update, delete: if admin();
+    }
+    match /knowledge_base/{id} {
+      allow read: if activeUser();
+      allow create: if activeUser();
+      allow update, delete: if canReview();
+    }
+    match /advisor_settings/{id} {
+      allow read: if activeUser();
+      allow write: if admin();
+    }
+    match /audit_log/{id} {
+      allow read: if admin();
+      allow create: if activeUser();
+      allow update, delete: if false;
+    }
+    match /site_analytics/{id} {
+      allow create: if true;
+      allow read: if admin();
+      allow update, delete: if false;
+    }
+    match /uploaded_files/{id} {
+      allow read, create: if activeUser();
+      allow update, delete: if admin();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

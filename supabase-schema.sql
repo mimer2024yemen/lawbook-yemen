@@ -149,7 +149,7 @@ INSERT INTO advisor_settings (key, value) VALUES ('main', '{
   "legalConservatism": "high",
   "detailLevel": "high",
   "priorityLaws": ["القانون المدني اليمني", "قانون الأحوال الشخصية", "قانون العقوبات", "قانون العمل"],
-  "trustedSources": ["yemenilaw.com", "yemen-nic.info", "moj.gov.ye"],
+  "trustedSources": ["yemen-nic.info", "moj.gov.ye"],
   "showConfidence": true,
   "showSources": true
 }'::jsonb) ON CONFLICT (key) DO NOTHING;

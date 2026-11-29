@@ -1,3 +1,8 @@
 node_modules/
 .env
 *.log
+firebase-config.js
+.firebaserc
+service-account*.json
+firebase-export/
+backups/

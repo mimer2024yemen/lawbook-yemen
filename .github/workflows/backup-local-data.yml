@@ -1,0 +1,44 @@
+name: Backup local legal data
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 2 * * 0'
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Build integrity manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p backup-output
+          sha256sum database.json catalog.json data/*.json > backup-output/SHA256SUMS
+          python3 - <<'PY'
+          import json, glob, os
+          out = {'files': {}, 'counts': {}}
+          for f in ['database.json', 'catalog.json'] + sorted(glob.glob('data/*.json')):
+              with open(f, encoding='utf-8') as h:
+                  data = json.load(h)
+              out['files'][f] = os.path.getsize(f)
+          db = json.load(open('database.json', encoding='utf-8'))
+          out['counts']['laws'] = sum(len(v) for v in db.get('laws', {}).values())
+          out['counts']['articles'] = sum(len(x.get('articles', [])) for v in db.get('laws', {}).values() for x in v)
+          out['counts']['contracts'] = len(db.get('contracts', []))
+          out['counts']['posts'] = len(db.get('posts', []))
+          with open('backup-output/manifest.json', 'w', encoding='utf-8') as h:
+              json.dump(out, h, ensure_ascii=False, indent=2)
+          PY
+          tar -czf backup-output/lawbook-yemen-local-data.tar.gz database.json catalog.json data
+      - name: Upload backup artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: lawbook-yemen-local-data-${{ github.run_id }}
+          path: backup-output/
+          retention-days: 90

@@ -21,7 +21,6 @@
   };
 
   var TRUSTED_SOURCES = [
-    'yemenilaw.com',
     'yemen-nic.info',
     'president.ye',
     'moj.gov.ye',

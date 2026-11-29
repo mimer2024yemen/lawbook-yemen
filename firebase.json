@@ -1,0 +1,25 @@
+{
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  },
+  "hosting": {
+    "public": ".",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**",
+      "backups/**",
+      "firebase-export/**",
+      "scripts/**",
+      "docs/**"
+    ],
+    "cleanUrls": false,
+    "headers": [
+      {
+        "source": "data/search-index.json",
+        "headers": [{"key": "Cache-Control", "value": "public,max-age=3600"}]
+      }
+    ]
+  }
+}
