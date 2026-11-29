@@ -7,10 +7,10 @@
     "contracts": 72,
     "posts": 22,
     "sections": 9,
-    "categories": 0,
+    "categories": 9,
     "settings": 3
   },
-  "documents_written": 13246,
+  "documents_written": 13255,
   "collection_hashes": {
     "laws": "0487b6a739e6b9b5",
     "law_articles": "4a790480ee214253",
@@ -22,5 +22,19 @@
     "migration_meta": "522eea923c7449e5"
   },
   "source": "database.json plus catalog metadata",
-  "idempotent": true
+  "idempotent": true,
+  "post_import_adjustments": [
+    {
+      "collection": "categories",
+      "documents_added": 9,
+      "policy": "Operational categories mirror catalog sections; no original contract category field was invented."
+    },
+    {
+      "collection": "admin_users",
+      "document_added": "XgSbkBo59aMopCZI4E5DZevraz12",
+      "role": "admin",
+      "source": "controlled initial admin setup"
+    }
+  ],
+  "verified_at": "2026-11-29T15:53:55.274278Z"
 }
