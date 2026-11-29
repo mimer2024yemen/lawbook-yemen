@@ -174,8 +174,11 @@
 </div>
 
 <script src="admin-engine.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="backend.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="firebase-backend.js"></script>
 <script>
 var cur = 'dashboard';
 
@@ -222,7 +225,7 @@ async function checkAuth(){
     var ok = await Backend.initialize();
     if(ok && Backend.isConfigured()){
       useBackend = true;
-      console.log('✅ Supabase connected');
+      console.log('✅ Firebase connected');
       var session = await Backend.getSession();
       if(session){
         var user = await Backend.getUser();
@@ -235,7 +238,7 @@ async function checkAuth(){
         return;
       }
     }
-  } catch(e){ console.log('Supabase not available, using local mode'); }
+  } catch(e){ console.log('Firebase not available, using local mode'); }
   // Fallback to local
   await AdminEngine.initialize('777287583');
   var s = await AdminEngine.getCurrentSession();
@@ -290,7 +293,7 @@ async function renderDashboard(c){
   var d;
   if(useBackend){
     d = await Backend.getDashboardData();
-    // Also get real counts from Supabase
+    // Also get real counts from Firebase
     try {
       var lawsCount = await Backend.dbCount('laws');
       var articlesCount = await Backend.dbCount('law_articles');
@@ -301,8 +304,8 @@ async function renderDashboard(c){
     d = await AdminEngine.getDashboardData();
   }
   var extraCards = '';
-  if(d.lawsInDB !== undefined) extraCards += dc('⚖️','n',d.lawsInDB,'قانون في Supabase');
-  if(d.articlesInDB !== undefined) extraCards += dc('📜','g',d.articlesInDB,'مادة في Supabase');
+  if(d.lawsInDB !== undefined) extraCards += dc('⚖️','n',d.lawsInDB,'قانون في Firebase');
+  if(d.articlesInDB !== undefined) extraCards += dc('📜','g',d.articlesInDB,'مادة في Firebase');
   c.innerHTML='<div class="dg">'+
     dc('📊','b',d.todayPageviews,'زيارات اليوم')+
     dc('🔍','g',d.todaySearches,'بحث اليوم')+
@@ -569,7 +572,7 @@ async function updateBadge(){
 
 /* ===== Laws ===== */
 async function renderLaws(c){
-  if(!useBackend){ c.innerHTML='<div style="text-align:center;padding:40px;color:var(--text-tertiary)">يتطلب Supabase</div>'; return; }
+  if(!useBackend){ c.innerHTML='<div style="text-align:center;padding:40px;color:var(--text-tertiary)">يتطلب Firebase</div>'; return; }
   var laws = await Backend.getLaws();
   var sections = {};
   laws.forEach(function(l){ if(!sections[l.section]) sections[l.section]=[]; sections[l.section].push(l); });
@@ -620,7 +623,7 @@ async function deleteLaw(slug){
 
 /* ===== Articles ===== */
 async function renderArticles(c){
-  if(!useBackend){ c.innerHTML='<div style="text-align:center;padding:40px;color:var(--text-tertiary)">يتطلب Supabase</div>'; return; }
+  if(!useBackend){ c.innerHTML='<div style="text-align:center;padding:40px;color:var(--text-tertiary)">يتطلب Firebase</div>'; return; }
   
   c.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px"><h2 style="font-size:15px;font-weight:700">المواد القانونية</h2><div style="display:flex;gap:8px"><input type="text" id="artSearch" class="fi" style="width:250px" placeholder="بحث... مثال: مادة 1256، نفقة، طلاق"><button class="kb primary" onclick="searchArt()">🔍 بحث</button></div></div><div id="artList"></div>';
   

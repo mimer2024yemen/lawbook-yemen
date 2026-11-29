@@ -1,0 +1,12 @@
+{
+  "projects": {
+    "default": "alqanouni-a1bd1"
+  },
+  "targets": {
+    "alqanouni-a1bd1": {
+      "hosting": {
+        "alqanouni": ["alqanouni"]
+      }
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "project": "alqanouni-a1bd1",
+  "completed_at": "2026-11-29T15:08:18.732Z",
+  "counts": {
+    "laws": 272,
+    "law_articles": 12868,
+    "contracts": 72,
+    "posts": 22,
+    "sections": 9,
+    "categories": 0,
+    "settings": 3
+  },
+  "documents_written": 13246,
+  "collection_hashes": {
+    "laws": "0487b6a739e6b9b5",
+    "law_articles": "4a790480ee214253",
+    "contracts": "b2dcf3cc581f5521",
+    "posts": "fd7710def3072807",
+    "sections": "1e2db7eeed4fae50",
+    "advisor_settings": "d97e5b57c01f26dc",
+    "site_settings": "a8d4dc2d0d64604e",
+    "migration_meta": "522eea923c7449e5"
+  },
+  "source": "database.json plus catalog metadata",
+  "idempotent": true
+}

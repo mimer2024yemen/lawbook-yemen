@@ -4,6 +4,7 @@
     "indexes": "firestore.indexes.json"
   },
   "hosting": {
+    "site": "alqanouni",
     "public": ".",
     "ignore": [
       "firebase.json",

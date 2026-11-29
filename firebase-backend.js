@@ -131,14 +131,32 @@
   async function getSettings() { var x = await dbGet(CONFIG.COLLECTIONS.settings, { key: 'main' }); return x ? x.value : defaults(); }
   async function saveSettings(s) { if (!isAdmin()) throw new Error('Admin permission required'); var x = await dbGet(CONFIG.COLLECTIONS.settings, { key: 'main' }); if (x) await dbUpdate(CONFIG.COLLECTIONS.settings, { id: x.id }, { value: s, updated_at: timestamp() }); else await dbInsert(CONFIG.COLLECTIONS.settings, { key: 'main', value: s, created_at: timestamp(), updated_at: timestamp() }); await logAudit('save_settings', (currentUser || {}).email || 'system', {}); }
   async function getUsers() { return dbSelect(CONFIG.COLLECTIONS.users, null, { limit: 500, order: { column: 'created_at', ascending: false } }); }
-  async function addUser() { throw new Error('Create the Firebase Auth account in the console, then add its UID to admin_users; client-side password creation is intentionally disabled.'); }
+  async function addUser(userData) {
+    if (!isAdmin()) throw new Error('Admin permission required');
+    if (!userData || !userData.username || !userData.password) throw new Error('Username and password are required');
+    var email = userData.username.indexOf('@') >= 0 ? userData.username : userData.username + '@lawbook-ye.local';
+    var secondary = global.firebase.initializeApp(config(), 'user-create-' + Date.now());
+    try {
+      var created = await secondary.auth().createUserWithEmailAndPassword(email, userData.password);
+      var profile = { username: userData.username, name: userData.name || userData.username, role: userData.role || 'viewer', permissions: (userData.role === 'admin' ? ['read','write','delete','approve','settings','users','audit'] : ['read']), active: true, created_at: timestamp() };
+      await requireDb().collection(CONFIG.COLLECTIONS.users).doc(created.user.uid).set(profile);
+      await logAudit('add_user', (currentUser || {}).email || 'admin', { username: userData.username, role: profile.role });
+      return Object.assign({ id: created.user.uid }, profile);
+    } finally { await secondary.delete(); }
+  }
   async function updateUser(id, updates) { if (!isAdmin()) throw new Error('Admin permission required'); updates.updated_at = timestamp(); return dbUpdate(CONFIG.COLLECTIONS.users, { id: id }, updates); }
   async function getImprovementSuggestions() { return []; }
   async function getLaws(section) { return dbSelect(CONFIG.COLLECTIONS.laws, section ? { section: section } : null, { limit: 500, order: { column: 'title', ascending: true } }); }
   async function getLawBySlug(slug) { return dbGet(CONFIG.COLLECTIONS.laws, { slug: slug }); }
   async function getLawArticles(slug, limit) { return dbSelect(CONFIG.COLLECTIONS.articles, { law_slug: slug }, { limit: limit || 500, order: { column: 'article_number', ascending: true } }); }
-  async function searchArticles(query, limit) { return dbSelect(CONFIG.COLLECTIONS.articles, { law_slug: query }, { limit: limit || 20 }); }
-  async function addLaw(data) { if (!isAdmin()) throw new Error('Admin permission required'); return dbUpdate(CONFIG.COLLECTIONS.laws, { slug: data.slug }, data); }
+  async function searchArticles(query, limit) {
+    var q = String(query || '').trim();
+    if (!q) return [];
+    var token = q.toLowerCase().replace(/[\u064B-\u065F\u0670]/g, '').split(/\s+/)[0];
+    var snap = await requireDb().collection(CONFIG.COLLECTIONS.articles).where('search_tokens', 'array-contains', token).limit(limit || 50).get();
+    return snap.docs.map(withId);
+  }
+  async function addLaw(data) { if (!isAdmin()) throw new Error('Admin permission required'); var id = data.slug || String(data.title || '').trim().replace(/\s+/g, '-'); await requireDb().collection(CONFIG.COLLECTIONS.laws).doc(id).set(Object.assign({}, data, { slug: id }), { merge: true }); return Object.assign({ id: id }, data, { slug: id }); }
   async function addArticle(data) { if (!canReview()) throw new Error('Review permission required'); return dbInsert(CONFIG.COLLECTIONS.articles, data); }
   async function deleteLaw(slug) { if (!isAdmin()) throw new Error('Admin permission required'); var a = await getLawArticles(slug, 500); await Promise.all(a.map(function (x) { return dbDelete(CONFIG.COLLECTIONS.articles, { id: x.id }); })); return dbDelete(CONFIG.COLLECTIONS.laws, { slug: slug }); }
   async function deleteArticle(id) { if (!isAdmin()) throw new Error('Admin permission required'); return dbDelete(CONFIG.COLLECTIONS.articles, { id: id }); }
@@ -146,4 +164,5 @@
   async function getPosts() { return dbSelect(CONFIG.COLLECTIONS.posts, null, { limit: 500, order: { column: 'title', ascending: true } }); }
 
   global.FirebaseBackend = { initialize: initialize, isConfigured: isConfigured, signIn: signIn, signOut: signOut, getSession: getSession, getUser: getUser, dbSelect: dbSelect, dbGet: dbGet, dbInsert: dbInsert, dbUpdate: dbUpdate, dbDelete: dbDelete, dbCount: dbCount, trackEvent: trackEvent, trackPageView: trackPageView, trackSearch: trackSearch, trackAdvisorQuery: trackAdvisorQuery, trackNoResult: trackNoResult, getDashboardData: getDashboardData, addKnowledge: addKnowledge, getKnowledge: getKnowledge, updateKnowledgeWorkflow: updateKnowledgeWorkflow, searchKnowledge: searchKnowledge, logAudit: logAudit, getAuditLog: getAuditLog, getSettings: getSettings, saveSettings: saveSettings, getUsers: getUsers, addUser: addUser, updateUser: updateUser, getImprovementSuggestions: getImprovementSuggestions, getLaws: getLaws, getLawBySlug: getLawBySlug, getLawArticles: getLawArticles, searchArticles: searchArticles, addLaw: addLaw, addArticle: addArticle, deleteLaw: deleteLaw, deleteArticle: deleteArticle, getContracts: getContracts, getPosts: getPosts, CONFIG: CONFIG };
+  global.Backend = global.FirebaseBackend;
 })(window);
