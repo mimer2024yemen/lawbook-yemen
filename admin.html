@@ -196,12 +196,14 @@ function showLoginError(message){
 function clearLoginError(){var el=document.getElementById('loginErr');if(el){el.textContent='';el.style.display='none';}}
 function authErrorMessage(error){
   var code=String((error&&error.code)||'');
+  var message=String((error&&error.message)||error||'');
+  var details=(code+' '+message).toLowerCase();
   if(error&&error.authSucceeded) return 'تمت المصادقة بنجاح، لكن صلاحيات المدير لم تُتحقق من Firestore. راجع نشر قواعد Firestore ووثيقة admin_users.';
-  if(code.indexOf('invalid-credential')>=0 || code.indexOf('wrong-password')>=0 || code.indexOf('user-not-found')>=0) return 'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
-  if(code.indexOf('too-many-requests')>=0) return 'تم تعليق محاولات الدخول مؤقتًا لكثرة المحاولات. انتظر قليلًا ثم حاول مرة أخرى.';
-  if(code.indexOf('network-request-failed')>=0) return 'تعذر الاتصال بخدمة Firebase Authentication. تحقق من الاتصال بالإنترنت.';
-  if(code.indexOf('operation-not-allowed')>=0) return 'تسجيل الدخول بالبريد وكلمة المرور غير مفعّل في Firebase Authentication.';
-  return (error&&error.message) || 'تعذر تسجيل الدخول. تحقق من بيانات الحساب وإعدادات Firebase.';
+  if(details.indexOf('invalid-credential')>=0 || details.indexOf('wrong-password')>=0 || details.indexOf('user-not-found')>=0 || details.indexOf('invalid login credentials')>=0) return 'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
+  if(details.indexOf('too-many-requests')>=0) return 'تم تعليق محاولات الدخول مؤقتًا لكثرة المحاولات. انتظر قليلًا ثم حاول مرة أخرى.';
+  if(details.indexOf('network-request-failed')>=0) return 'تعذر الاتصال بخدمة Firebase Authentication. تحقق من الاتصال بالإنترنت.';
+  if(details.indexOf('operation-not-allowed')>=0) return 'تسجيل الدخول بالبريد وكلمة المرور غير مفعّل في Firebase Authentication.';
+  return 'تعذر تسجيل الدخول. تحقق من بيانات الحساب وإعدادات Firebase.';
 }
 async function doLogin(ev){
   if(ev&&ev.preventDefault) ev.preventDefault();
