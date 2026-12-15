@@ -1,7 +1,7 @@
 /*
  * Firebase backend adapter for the Lawbook project.
- * This file is intentionally not loaded by the current site yet.
- * It preserves the public Backend API shape while Supabase remains the fallback.
+ * This file is loaded by the administration and advisor pages.
+ * It preserves the public Backend API shape while Firebase is the active backend.
  * No Admin SDK, service-account key, or private credential belongs in this file.
  */
 (function (global) {
@@ -62,7 +62,14 @@
     try {
       var result = await auth.signInWithEmailAndPassword(email, password);
       currentUser = result.user;
-      var snap = await db.collection(CONFIG.COLLECTIONS.users).doc(currentUser.uid).get();
+      var snap;
+      try {
+        snap = await db.collection(CONFIG.COLLECTIONS.users).doc(currentUser.uid).get();
+      } catch (profileError) {
+        await auth.signOut();
+        currentUser = null; currentProfile = null;
+        return { error: 'AUTHENTICATED_BUT_PROFILE_UNREADABLE', authSucceeded: true, cause: profileError };
+      }
       currentProfile = snap.exists ? withId(snap) : null;
       if (!currentProfile || currentProfile.active === false) {
         await auth.signOut();

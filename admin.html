@@ -123,11 +123,13 @@
       <h2 style="font-size:1.2rem;font-weight:700">لوحة الإدارة</h2>
       <p style="font-size:13px;color:var(--text-tertiary)">المستشار اليمني القانوني</p>
     </div>
-    <div class="login-err" id="loginErr">بيانات الدخول غير صحيحة</div>
-    <div class="fg"><label class="fl">اسم المستخدم</label><input type="text" id=" loginUser" class="fi" placeholder="admin" autocomplete="username"></div>
-    <div class="fg"><label class="fl">كلمة المرور</label><input type="password" id="loginPass" class="fi" placeholder="••••••" autocomplete="current-password"></div>
-    <button class="kb primary" style="width:100%;padding:12px;font-size:15px" onclick="doLogin()">تسجيل الدخول</button>
-    <p style="text-align:center;margin-top:12px;font-size:10px;color:var(--text-tertiary)"> محمي بتشفير SHA-256</p>
+    <form id="loginForm" novalidate>
+      <div class="login-err" id="loginErr" role="alert" aria-live="polite"></div>
+      <div class="fg"><label class="fl" for="loginUser">البريد الإلكتروني</label><input type="email" id="loginUser" class="fi" placeholder="admin@example.com" autocomplete="username" required></div>
+      <div class="fg"><label class="fl" for="loginPass">كلمة المرور</label><input type="password" id="loginPass" class="fi" placeholder="••••••" autocomplete="current-password" required></div>
+      <button id="loginButton" class="kb primary" type="submit" style="width:100%;padding:12px;font-size:15px">تسجيل الدخول</button>
+    </form>
+    <p style="text-align:center;margin-top:12px;font-size:10px;color:var(--text-tertiary)">تسجيل آمن عبر Firebase Authentication</p>
   </div>
 </div>
 
@@ -185,34 +187,55 @@ var cur = 'dashboard';
 var useBackend = false;
 
 /* ===== Auth ===== */
-async function doLogin(){
-  var u = document.getElementById('loginUser').value.trim();
-  var p = document.getElementById('loginPass').value;
-  if(!u||!p){ document.getElementById('loginErr').style.display='block'; return; }
+function showLoginError(message){
+  var el=document.getElementById('loginErr');
+  if(!el) return;
+  el.textContent=message || 'تعذر تسجيل الدخول. حاول مرة أخرى.';
+  el.style.display='block';
+}
+function clearLoginError(){var el=document.getElementById('loginErr');if(el){el.textContent='';el.style.display='none';}}
+function authErrorMessage(error){
+  var code=String((error&&error.code)||'');
+  if(error&&error.authSucceeded) return 'تمت المصادقة بنجاح، لكن صلاحيات المدير لم تُتحقق من Firestore. راجع نشر قواعد Firestore ووثيقة admin_users.';
+  if(code.indexOf('invalid-credential')>=0 || code.indexOf('wrong-password')>=0 || code.indexOf('user-not-found')>=0) return 'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
+  if(code.indexOf('too-many-requests')>=0) return 'تم تعليق محاولات الدخول مؤقتًا لكثرة المحاولات. انتظر قليلًا ثم حاول مرة أخرى.';
+  if(code.indexOf('network-request-failed')>=0) return 'تعذر الاتصال بخدمة Firebase Authentication. تحقق من الاتصال بالإنترنت.';
+  if(code.indexOf('operation-not-allowed')>=0) return 'تسجيل الدخول بالبريد وكلمة المرور غير مفعّل في Firebase Authentication.';
+  return (error&&error.message) || 'تعذر تسجيل الدخول. تحقق من بيانات الحساب وإعدادات Firebase.';
+}
+async function doLogin(ev){
+  if(ev&&ev.preventDefault) ev.preventDefault();
+  var button=document.getElementById('loginButton');
+  var uEl=document.getElementById('loginUser');
+  var pEl=document.getElementById('loginPass');
+  var u=uEl ? uEl.value.trim() : '';
+  var p=pEl ? pEl.value : '';
+  clearLoginError();
+  if(!u||!p){ showLoginError('أدخل البريد الإلكتروني وكلمة المرور.'); return false; }
+  if(!useBackend || !Backend.isConfigured()){ showLoginError('خدمة Firebase غير مهيأة. أعد تحميل الصفحة أو تواصل مع المسؤول.'); return false; }
+  if(button){button.disabled=true;button.dataset.originalText=button.textContent;button.textContent='جارٍ التحقق...';}
   try {
-    if(useBackend && Backend.isConfigured()){
-      var result = await Backend.signIn(u, p);
-      if(result.error){ document.getElementById('loginErr').style.display='block'; return; }
-      var profile = result.profile || {};
-      document.getElementById('loginPage').style.display='none';
-      document.getElementById('adminApp').style.display='flex';
-      document.getElementById('uName').textContent=profile.name || u;
-      document.getElementById('uRole').textContent=profile.role || 'admin';
-      nav('dashboard');
-    } else {
-      var s = await AdminEngine.login(u, p);
-      if(s){
-        document.getElementById('loginPage').style.display='none';
-        document.getElementById('adminApp').style.display='flex';
-        document.getElementById('uName').textContent=s.name;
-        document.getElementById('uRole').textContent=s.role;
-        nav('dashboard');
-      } else {
-        document.getElementById('loginErr').style.display='block';
-      }
+    var result = await Backend.signIn(u, p);
+    if(!result || result.error){ showLoginError(authErrorMessage(result&&result.authSucceeded ? result : (result&&result.error ? {message:result.error} : result))); return false; }
+    var profile = result.profile || {};
+    if(profile.role !== 'admin' || profile.active === false){
+      await Backend.signOut();
+      showLoginError('تمت المصادقة بنجاح، لكن صلاحيات المدير لم تُتحقق لهذا الحساب.');
+      return false;
+    }
+    document.getElementById('loginPage').style.display='none';
+    document.getElementById('adminApp').style.display='flex';
+    document.getElementById('uName').textContent=profile.name || u;
+    document.getElementById('uRole').textContent=profile.role;
+    try { await nav('dashboard'); }
+    catch (dashboardError) {
+      console.error('[admin-dashboard]', dashboardError);
+      document.getElementById('content').innerHTML='<div style="padding:24px;color:var(--red-600);background:var(--red-100);border-radius:8px">تم تسجيل الدخول بنجاح، لكن تعذر تحميل بيانات لوحة التحكم. تحقق من قواعد Firestore ثم أعد المحاولة.</div>';
     }
     if(window.innerWidth<=900) document.getElementById('menuBtn').style.display='block';
-  } catch(e){ console.error(e); document.getElementById('loginErr').style.display='block'; }
+    return true;
+  } catch(e){ console.error('[admin-login]',e); showLoginError(authErrorMessage(e)); return false;
+  } finally { if(button){button.disabled=false;button.textContent=button.dataset.originalText||'تسجيل الدخول';} }
 }
 async function doLogout(){
   if(useBackend) await Backend.signOut();
@@ -220,7 +243,6 @@ async function doLogout(){
   location.reload();
 }
 async function checkAuth(){
-  // Try Supabase first
   try {
     var ok = await Backend.initialize();
     if(ok && Backend.isConfigured()){
@@ -238,25 +260,14 @@ async function checkAuth(){
         return;
       }
     }
-  } catch(e){ console.log('Firebase not available, using local mode'); }
-  // Fallback to local
-  await AdminEngine.initialize('777287583');
-  var s = await AdminEngine.getCurrentSession();
-  if(s){
-    document.getElementById('loginPage').style.display='none';
-    document.getElementById('adminApp').style.display='flex';
-    document.getElementById('uName').textContent=s.name;
-    document.getElementById('uRole').textContent=s.role;
-    nav('dashboard');
-    if(window.innerWidth<=900) document.getElementById('menuBtn').style.display='block';
-  }
+  } catch(e){ console.error('[firebase-init]',e); showLoginError('تعذر تهيئة Firebase. تحقق من إعدادات الاتصال ثم أعد تحميل الصفحة.'); }
 }
 
 /* ===== Navigation ===== */
 async function nav(section){
   cur=section;
   document.querySelectorAll('.sb-item').forEach(function(i){i.classList.remove('active');});
-  if(event&&event.target) event.target.closest('.sb-item').classList.add('active');
+  if(window.event&&window.event.target&&window.event.target.closest){var item=window.event.target.closest('.sb-item');if(item)item.classList.add('active');}
   var titles={dashboard:'لوحة التحكم',analytics:'الإحصائيات',knowledge:'قاعدة المعرفة',upload:'رفع ملفات',workflow:'دورة الاعتماد',improve:'فرص التحسين',settings:'إعدادات المستشار',users:'المستخدمون',audit:'سجل العمليات',laws:'القوانين',articles:'المواد القانونية'};
   document.getElementById('secTitle').textContent=titles[section]||section;
   var c=document.getElementById('content');
@@ -284,7 +295,7 @@ function chart(id,data,key,color){
   var mx=Math.max.apply(null,data.map(function(d){return d[key]||0;}))||1;
   el.innerHTML=data.map(function(d){
     var v=d[key]||0;var h=Math.max(4,v/mx*100);
-    return '<div class="ch-bar" style="height:'+h%;background:'+color+'"><span class="ch-bar-v">'+v+'</span><span class="ch-bar-l">'+d.date.slice(5)+'</span></div>';
+    return '<div class="ch-bar" style="height:'+h+'%;background:'+color+'"><span class="ch-bar-v">'+v+'</span><span class="ch-bar-l">'+d.date.slice(5)+'</span></div>';
   }).join('');
 }
 
@@ -653,8 +664,7 @@ async function deleteArticle(id){
 }
 
 /* ===== Init ===== */
-document.getElementById('loginPass').addEventListener('keydown',function(e){if(e.key==='Enter')doLogin();});
-document.getElementById('loginUser').addEventListener('keydown',function(e){if(e.key==='Enter')document.getElementById('loginPass').focus();});
+document.getElementById('loginForm').addEventListener('submit',doLogin);
 checkAuth();
 </script>
 </body>
