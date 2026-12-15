@@ -71,7 +71,7 @@ document.getElementById('searchInput').addEventListener('input',renderLaws);
 function findLaw(s,slug){ var a=(((fullDB||{}).laws||{})[s]||[]); for(var i=0;i<a.length;i++) if(a[i].slug===slug) return a[i]; return null; }
 async function downloadPDF(s,slug){
   try{ await ensureFullDB(); var l=findLaw(s,slug);
-  if(!l){window.location.href='viewer.html?type=law&section='+encodeURIComponent(s)+'+'&slug='+encodeURIComponent(slug);return;}
+  if(!l){window.location.href='viewer.html?type=law&section='+encodeURIComponent(s)+'&slug='+encodeURIComponent(slug);return;}
   var t=l.title||'قانون',c='';
   if(l.articles&&l.articles.length){for(var i=0;i<l.articles.length;i++){var a=l.articles[i];c+='<div style="margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid #e5e8f0"><strong style="color:#0b225a">مادة ('+(a.number||'')+')</strong> '+(a.text||'')+'</div>';}}
   else if(l.content){for(var j=0;j<l.content.length;j++) c+='<div style="margin-bottom:10px;line-height:2;font-size:14px">'+l.content[j]+'</div>';}
