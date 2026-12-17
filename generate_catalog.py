@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 
-root = Path('/home/user/lawbook-yemen')
+root = Path(__file__).resolve().parent
 db = json.loads((root / 'database.json').read_text(encoding='utf-8'))
 
 section_labels = {

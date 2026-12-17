@@ -18,11 +18,12 @@
     database: null,
     ragIndex: null
   };
+  var DATA_VERSION = '20261216-clean-text-v2';
 
   function getCached(key){
     if(cache[key]) return cache[key];
     try {
-      var stored = sessionStorage.getItem('advisor_' + key);
+      var stored = sessionStorage.getItem('advisor_' + key + '_' + DATA_VERSION);
       if(stored){
         cache[key] = JSON.parse(stored);
         return cache[key];
@@ -34,7 +35,7 @@
   function setCache(key, data){
     cache[key] = data;
     try {
-      sessionStorage.setItem('advisor_' + key, JSON.stringify(data));
+      sessionStorage.setItem('advisor_' + key + '_' + DATA_VERSION, JSON.stringify(data));
     } catch(e){}
   }
 
@@ -42,7 +43,7 @@
   async function loadCatalog(){
     var cached = getCached('catalog');
     if(cached) return cached;
-    var r = await fetch('catalog.json');
+    var r = await fetch('catalog.json?v=' + DATA_VERSION);
     var data = await r.json();
     setCache('catalog', data);
     return data;
@@ -51,7 +52,7 @@
   async function loadDatabase(){
     var cached = getCached('database');
     if(cached) return cached;
-    var r = await fetch('database.json');
+    var r = await fetch('database.json?v=' + DATA_VERSION);
     var data = await r.json();
     setCache('database', data);
     return data;
