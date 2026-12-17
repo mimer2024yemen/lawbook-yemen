@@ -357,6 +357,24 @@
   }
 
   /* ===== File Processing ===== */
+  var EDITORIAL_IMPORT_MARKERS = ['إضافة تحريرية','محركات البحث','تقدم هذه الصفحة','من أبرز العبارات المرتبطة','النص المنشور لأغراض المعرفة','الكتاب المرفوع','سيظهر إشعار جاري تجهيز الملف','روابط قانونية مرتبطة','حفظ القانون PDF','حفظ الشرح PDF'];
+  function sanitizeImportedText(value){
+    var text = String(value || '');
+    text = text.split('روابط قانونية مرتبطة')[0];
+    text = text.replace(/\s*سيظهر إشعار جاري تجهيز الملف قبل[^.!؟]*[.!؟]?/g, '');
+    return text.trim();
+  }
+  function sanitizeImportedData(value, key){
+    if(Array.isArray(value)) return value.filter(function(item){return !(key==='content' && typeof item==='string' && EDITORIAL_IMPORT_MARKERS.some(function(m){return item.indexOf(m)!==-1;}));}).map(function(item){return sanitizeImportedData(item,key);});
+    if(value && typeof value==='object'){var out={};Object.keys(value).forEach(function(k){out[k]=sanitizeImportedData(value[k],k);});return out;}
+    if(typeof value==='string'){
+      if(key==='title' && value.indexOf('تحميل ')===0 && / PDF$/.test(value)) value=value.slice(7,-4).trim();
+      if(key==='description') value=value.replace(/^اقرأ وحمّل\s+/,'').replace(/ PDF/g,'');
+      if(key==='text') value=sanitizeImportedText(value);
+    }
+    return value;
+  }
+
   function parseTextFile(text, filename){
     var lines = text.split('\n');
     var articles = [];
@@ -400,6 +418,7 @@
     if(current) articles.push(current);
 
     var section = detectSection(text.slice(0,8000));
+    articles = articles.map(function(article){ article.text = sanitizeImportedText(article.text); return article; });
     return {
       filename: filename,
       lawTitle: lawTitle || filename.replace(/\.\w+$/,''),
@@ -416,7 +435,7 @@
 
   function parseJSONFile(jsonStr, filename){
     try {
-      var data = JSON.parse(jsonStr);
+      var data = sanitizeImportedData(JSON.parse(jsonStr));
       if(data.laws) return {format:'database', data:data, confidence:0.9, filename:filename, totalArticles:JSON.stringify(data).split('"number"').length-1};
       if(Array.isArray(data)){
         var arts = data.filter(function(i){return i.number||i.text||i.content;}).map(function(i){
@@ -448,12 +467,12 @@
   async function addKnowledgeEntry(data, submittedBy){
     var entry = {
       // Content
-      query: data.query || '',
-      lawTitle: data.lawTitle || '',
-      lawNumber: data.lawNumber || '',
-      lawYear: data.lawYear || '',
-      articleNumber: data.articleNumber || '',
-      articleText: data.articleText || '',
+      query: sanitizeImportedText(data.query || ''),
+      lawTitle: sanitizeImportedText(data.lawTitle || ''),
+      lawNumber: sanitizeImportedText(data.lawNumber || ''),
+      lawYear: sanitizeImportedText(data.lawYear || ''),
+      articleNumber: sanitizeImportedText(data.articleNumber || ''),
+      articleText: sanitizeImportedText(data.articleText || ''),
       section: data.section || '',
       source: data.source || '',
       // Workflow

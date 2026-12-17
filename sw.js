@@ -2,7 +2,7 @@
  * المستشار اليمني القانوني — Service Worker
  * Caches static assets and JSON data for instant loading
  */
-var CACHE_NAME = 'advisor-ye-v4-section-fallback';
+var CACHE_NAME = 'advisor-ye-v5-sanitize-print';
 var STATIC_ASSETS = [
   '/',
   '/index.html',

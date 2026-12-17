@@ -3,6 +3,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
+import { sanitizeDatabase } from './content-sanitizer.mjs';
 
 const root = process.cwd();
 const keyPath = process.env.GOOGLE_APPLICATION_CREDENTIALS;
@@ -10,7 +11,7 @@ if (!keyPath) throw new Error('GOOGLE_APPLICATION_CREDENTIALS is required');
 const serviceAccount = JSON.parse(fs.readFileSync(keyPath, 'utf8'));
 const app = getApps().length ? getApps()[0] : initializeApp({ credential: cert(serviceAccount), projectId: serviceAccount.project_id });
 const db = getFirestore(app);
-const source = JSON.parse(fs.readFileSync(path.join(root, 'database.json'), 'utf8'));
+const source = sanitizeDatabase(JSON.parse(fs.readFileSync(path.join(root, 'database.json'), 'utf8')));
 const catalog = JSON.parse(fs.readFileSync(path.join(root, 'catalog.json'), 'utf8'));
 const BATCH_SIZE = 400;
 const counts = { laws: 0, law_articles: 0, contracts: 0, posts: 0, sections: 0, categories: 0, settings: 0 };

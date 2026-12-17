@@ -1284,3 +1284,29 @@ mark { background: var(--gold-100); color: var(--gold-600); padding: 0 3px; bord
   .hero h1 { color: #000; }
   .hero h1 em { color: var(--navy-800); }
 }
+
+/* --- Professional A4 printing for contract viewer --- */
+@page { size: A4 portrait; margin: 10mm 12mm; }
+@media print {
+  body.contract-view { background: #fff; color: #111; }
+  body.contract-view .navbar,
+  body.contract-view .viewer-hero .actions,
+  body.contract-view .sidebar,
+  body.contract-view .footer-simple,
+  body.contract-view .scroll-top { display: none !important; }
+  body.contract-view .viewer-wrap { max-width: none; margin: 0; padding: 0; }
+  body.contract-view .viewer-hero,
+  body.contract-view .main-content { border: 0; box-shadow: none; border-radius: 0; padding: 0; margin: 0; }
+  body.contract-view .badges,
+  body.contract-view .viewer-hero > p { display: none; }
+  body.contract-view .viewer-hero h1 { text-align: center; font-size: 17pt; margin: 0 0 5mm; padding-bottom: 4mm; border-bottom: 1.5pt solid #c79b2b; }
+  body.contract-view .layout { display: block; }
+  body.contract-view .content-block,
+  body.contract-view .article-item { break-inside: avoid; page-break-inside: avoid; margin: 0 0 2mm; padding: 0; border: 0; background: transparent; }
+  body.contract-view .content-block p,
+  body.contract-view .article-item p { font-size: 10pt; line-height: 1.38; color: #111; }
+  body.contract-view .articles-list { display: block; }
+  body.contract-view .article-item h4 { font-size: 10pt; margin: 1.5mm 0 0; }
+}
+
+.lib-card-icon .icon svg { fill: none; }

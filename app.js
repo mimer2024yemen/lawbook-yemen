@@ -18,7 +18,7 @@
     database: null,
     ragIndex: null
   };
-  var DATA_VERSION = '20261217-clean-text-v3';
+  var DATA_VERSION = '20261218-sanitize-v4';
 
   function getCached(key){
     if(cache[key]) return cache[key];
