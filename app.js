@@ -18,7 +18,7 @@
     database: null,
     ragIndex: null
   };
-  var DATA_VERSION = '20261216-clean-text-v2';
+  var DATA_VERSION = '20261217-clean-text-v3';
 
   function getCached(key){
     if(cache[key]) return cache[key];
@@ -49,12 +49,34 @@
     return data;
   }
 
+  async function loadCatalogSection(section){
+    var key = 'catalog_section_' + section;
+    var cached = getCached(key);
+    if(cached) return cached;
+    var r = await fetch('data/catalog-sections/' + encodeURIComponent(section) + '.json?v=' + DATA_VERSION);
+    if(!r.ok) throw new Error('تعذر تحميل فهرس القسم');
+    var data = await r.json();
+    setCache(key, data);
+    return data;
+  }
+
   async function loadDatabase(){
     var cached = getCached('database');
     if(cached) return cached;
     var r = await fetch('database.json?v=' + DATA_VERSION);
     var data = await r.json();
     setCache('database', data);
+    return data;
+  }
+
+  async function loadLawSection(section){
+    var key = 'law_section_' + section;
+    var cached = getCached(key);
+    if(cached) return cached;
+    var r = await fetch('data/law-sections/' + encodeURIComponent(section) + '.json?v=' + DATA_VERSION);
+    if(!r.ok) throw new Error('تعذر تحميل بيانات القسم');
+    var data = await r.json();
+    setCache(key, data);
     return data;
   }
 
@@ -121,7 +143,9 @@
   global.App = {
     init: initCommon,
     loadCatalog: loadCatalog,
+    loadCatalogSection: loadCatalogSection,
     loadDatabase: loadDatabase,
+    loadLawSection: loadLawSection,
     loadEssential: loadEssential,
     esc: esc,
     formatNumber: formatNumber,

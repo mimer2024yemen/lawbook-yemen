@@ -37,10 +37,10 @@ var catalog=null, fullDB=null, currentSection='all', lawSearchIndex=[];
 var sectionTabs=[{k:'all',n:'الكل'},{k:'personal-status',n:'الأحوال الشخصية'},{k:'civil',n:'المدني'},{k:'commercial',n:'التجاري'},{k:'criminal',n:'الجنائي'},{k:'labor',n:'العمل'},{k:'litigation-procedures',n:'التقاضي'},{k:'yemeni-laws',n:'القوانين'}];
 
 async function loadCatalog(){
-  catalog=await App.loadCatalog();
-  lawSearchIndex=LawbookSearch.buildIndex(catalog).filter(function(i){return i.type==='law'||i.type==='article';});
   var p=new URLSearchParams(location.search);
   if(p.get('section')) currentSection=p.get('section');
+  catalog=currentSection!=='all' ? await App.loadCatalogSection(currentSection) : await App.loadCatalog();
+  lawSearchIndex=LawbookSearch.buildIndex(catalog).filter(function(i){return i.type==='law'||i.type==='article';});
   renderTabs(); renderLaws();
 }
 async function ensureFullDB(){ if(fullDB) return fullDB; fullDB=await App.loadDatabase(); return fullDB; }
