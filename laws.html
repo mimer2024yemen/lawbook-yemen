@@ -33,20 +33,48 @@
 
 <script src="search-engine.js"></script>
 <script>
-var catalog=null, fullDB=null, currentSection='all', lawSearchIndex=[];
+var catalog=null, fullDB=null, currentSection='all', lawSearchIndex=[], catalogCache={};
 var sectionTabs=[{k:'all',n:'الكل'},{k:'personal-status',n:'الأحوال الشخصية'},{k:'civil',n:'المدني'},{k:'commercial',n:'التجاري'},{k:'criminal',n:'الجنائي'},{k:'labor',n:'العمل'},{k:'litigation-procedures',n:'التقاضي'},{k:'yemeni-laws',n:'القوانين'}];
 
+async function loadSectionCatalog(section){
+  if(section==='all') return App.loadCatalog();
+  if(catalogCache[section]) return catalogCache[section];
+  try{
+    var data=await App.loadCatalogSection(section);
+    catalogCache[section]=data;
+    return data;
+  }catch(e){
+    /* If a section file is unavailable on a slow connection, use the complete catalog
+       and keep filtering locally so the visitor still gets the requested results. */
+    var complete=await App.loadCatalog();
+    catalogCache[section]=complete;
+    return complete;
+  }
+}
 async function loadCatalog(){
   var p=new URLSearchParams(location.search);
   if(p.get('section')) currentSection=p.get('section');
-  catalog=currentSection!=='all' ? await App.loadCatalogSection(currentSection) : await App.loadCatalog();
+  catalog=await loadSectionCatalog(currentSection);
   lawSearchIndex=LawbookSearch.buildIndex(catalog).filter(function(i){return i.type==='law'||i.type==='article';});
   renderTabs(); renderLaws();
 }
 async function ensureFullDB(){ if(fullDB) return fullDB; fullDB=await App.loadDatabase(); return fullDB; }
 function updateUrl(){ var u=new URL(location.href); if(currentSection&&currentSection!=='all') u.searchParams.set('section',currentSection); else u.searchParams.delete('section'); history.replaceState(null,'',u.toString()); }
 function renderTabs(){ var h=''; for(var i=0;i<sectionTabs.length;i++) h+='<button class="tab'+(sectionTabs[i].k===currentSection?' active':'')+'" onclick="setSection(\''+sectionTabs[i].k+'\')">'+sectionTabs[i].n+'</button>'; document.getElementById('tabs').innerHTML=h; }
-function setSection(s){ currentSection=s; updateUrl(); renderTabs(); renderLaws(); }
+async function setSection(s){
+  currentSection=s; updateUrl(); renderTabs();
+  document.getElementById('resultSummary').textContent='جاري تحميل نتائج القسم...';
+  document.getElementById('grid').innerHTML='<div class="empty-state">جاري تحميل نتائج القسم...</div>';
+  try{
+    catalog=await loadSectionCatalog(s);
+    lawSearchIndex=LawbookSearch.buildIndex(catalog).filter(function(i){return i.type==='law'||i.type==='article';});
+    renderLaws();
+  }catch(e){
+    console.error('Section load error:',e);
+    document.getElementById('resultSummary').textContent='تعذر تحميل القسم';
+    document.getElementById('grid').innerHTML='<div class="empty-state">تعذر تحميل هذا القسم مؤقتًا. <button class="btn btn-blue" onclick="setSection(\''+s+'\')">إعادة المحاولة</button></div>';
+  }
+}
 
 function renderLaws(){
   if(!catalog) return;
