@@ -15,8 +15,13 @@ const EDITORIAL_MARKERS = [
   'حفظ الشرح PDF',
   'الكتاب المرفوع',
   'سيظهر إشعار جاري تجهيز الملف',
-  'روابط قانونية مرتبطة'
+  'روابط قانونية مرتبطة',
+  'شرح قانوني مستقل قبل النموذج',
+  'أعده وراجعه: المحامي',
+  'اكتب القيمة المطلوبة ثم احفظها داخل'
 ];
+
+const CONTRACT_BODY_START = /^(?:بسم الله|الحمد لله|إنه في يوم|لدى\s+نيابة|الموضوع\s*[:/]|أقر(?:ر)?\s+(?:أنا|بأن)|أنا الموقع|نحن الموقع|بموجب|اتفق الطرفان)/;
 
 function cleanString(value, key = '') {
   if (typeof value !== 'string') return value;
@@ -39,7 +44,16 @@ export function isEditorialBlock(value) {
   return typeof value === 'string' && EDITORIAL_MARKERS.some(marker => value.includes(marker));
 }
 
+export function sanitizeContract(contract) {
+  // العقود محررات أصلية؛ لا نحذف أو نقص أي كتلة أو عبارة منها.
+  return contract;
+}
+
 export function sanitizeValue(value, key = '') {
+  if (key === 'contracts' && value && typeof value === 'object') {
+    if (Array.isArray(value)) return value.map(item => sanitizeContract(item));
+    return Object.fromEntries(Object.entries(value).map(([id, item]) => [id, sanitizeContract(item)]));
+  }
   if (Array.isArray(value)) {
     return value
       .filter(item => !(key === 'content' && isEditorialBlock(item)))

@@ -1302,9 +1302,9 @@ mark { background: var(--gold-100); color: var(--gold-600); padding: 0 3px; bord
   body.contract-view .viewer-hero h1 { text-align: center; font-size: 17pt; margin: 0 0 5mm; padding-bottom: 4mm; border-bottom: 1.5pt solid #c79b2b; }
   body.contract-view .layout { display: block; }
   body.contract-view .content-block,
-  body.contract-view .article-item { break-inside: avoid; page-break-inside: avoid; margin: 0 0 2mm; padding: 0; border: 0; background: transparent; }
+  body.contract-view .article-item { break-inside: avoid; page-break-inside: avoid; margin: 0 0 .8mm; padding: 0; border: 0; background: transparent; }
   body.contract-view .content-block p,
-  body.contract-view .article-item p { font-size: 10pt; line-height: 1.38; color: #111; }
+  body.contract-view .article-item p { font-size: 10pt; line-height: 1.3; color: #111; margin: 0; }
   body.contract-view .articles-list { display: block; }
   body.contract-view .article-item h4 { font-size: 10pt; margin: 1.5mm 0 0; }
 }

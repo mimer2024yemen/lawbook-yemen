@@ -357,14 +357,24 @@
   }
 
   /* ===== File Processing ===== */
-  var EDITORIAL_IMPORT_MARKERS = ['إضافة تحريرية','محركات البحث','تقدم هذه الصفحة','من أبرز العبارات المرتبطة','النص المنشور لأغراض المعرفة','الكتاب المرفوع','سيظهر إشعار جاري تجهيز الملف','روابط قانونية مرتبطة','حفظ القانون PDF','حفظ الشرح PDF'];
+  var EDITORIAL_IMPORT_MARKERS = ['إضافة تحريرية','محركات البحث','تقدم هذه الصفحة','من أبرز العبارات المرتبطة','النص المنشور لأغراض المعرفة','الكتاب المرفوع','سيظهر إشعار جاري تجهيز الملف','روابط قانونية مرتبطة','حفظ القانون PDF','حفظ الشرح PDF','شرح قانوني مستقل قبل النموذج','أعده وراجعه: المحامي','اكتب القيمة المطلوبة ثم احفظها داخل'];
+  var CONTRACT_BODY_START = /^(?:بسم الله|الحمد لله|إنه في يوم|لدى\s+نيابة|الموضوع\s*[:/]|أقر(?:ر)?\s+(?:أنا|بأن)|أنا الموقع|نحن الموقع|بموجب|اتفق الطرفان)/;
   function sanitizeImportedText(value){
     var text = String(value || '');
     text = text.split('روابط قانونية مرتبطة')[0];
     text = text.replace(/\s*سيظهر إشعار جاري تجهيز الملف قبل[^.!؟]*[.!؟]?/g, '');
     return text.trim();
   }
+  function sanitizeContractRecord(contract){
+    // العقود نصوص أصلية؛ التنظيف هنا لا يحذف أي صياغة أو بند.
+    return contract;
+  }
   function sanitizeImportedData(value, key){
+    if(key==='contracts' && value && typeof value==='object'){
+      if(Array.isArray(value)) return value.map(sanitizeContractRecord);
+      var contracts={};Object.keys(value).forEach(function(id){contracts[id]=sanitizeContractRecord(value[id]);});return contracts;
+    }
+    if(value && typeof value==='object' && (value.type==='contract' || value.category==='عقد') && Array.isArray(value.content)) return sanitizeContractRecord(value);
     if(Array.isArray(value)) return value.filter(function(item){return !(key==='content' && typeof item==='string' && EDITORIAL_IMPORT_MARKERS.some(function(m){return item.indexOf(m)!==-1;}));}).map(function(item){return sanitizeImportedData(item,key);});
     if(value && typeof value==='object'){var out={};Object.keys(value).forEach(function(k){out[k]=sanitizeImportedData(value[k],k);});return out;}
     if(typeof value==='string'){
